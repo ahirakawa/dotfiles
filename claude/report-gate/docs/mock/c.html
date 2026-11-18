@@ -1,0 +1,260 @@
+<!-- パターンC「大きな数字」: 待ち時間の数字を行の左端に大きく置いて行の主役にし、離れた席からでも誰をどれだけ待たせているかが読めるようにする -->
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home</title>
+<style>
+  :root {
+    --bg: #f6f1e7; --panel: #fffdf8; --fg: #2a2520; --sub: #857b6e; --line: #e3dacb;
+    --decide: #b3261e; --permission: #c46a12; --need: #2b5d8a; --unknown: #8a6d1f; --noneed: #857b6e; --working: #4f7d4a; --background: #6c5b8e;
+    --cool: #e9e1d2; --cool-fg: #2a2520; --warm: #f0b44c; --warm-fg: #3b2600; --hot: #b3261e; --hot-fg: #fff;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #101626; --panel: #182035; --fg: #eef0f6; --sub: #8f98b0; --line: #273250;
+      --decide: #ff7a70; --permission: #ffb15e; --need: #7fb4ea; --unknown: #e6c95c; --noneed: #8f98b0; --working: #8fd08a; --background: #b9a6e8;
+      --cool: #222c47; --cool-fg: #eef0f6; --warm: #e2a23a; --warm-fg: #1d1300; --hot: #e5483d; --hot-fg: #fff;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #101626; --panel: #182035; --fg: #eef0f6; --sub: #8f98b0; --line: #273250;
+    --decide: #ff7a70; --permission: #ffb15e; --need: #7fb4ea; --unknown: #e6c95c; --noneed: #8f98b0; --working: #8fd08a; --background: #b9a6e8;
+    --cool: #222c47; --cool-fg: #eef0f6; --warm: #e2a23a; --warm-fg: #1d1300; --hot: #e5483d; --hot-fg: #fff;
+    color-scheme: dark;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.5 "Hiragino Sans", -apple-system, sans-serif; }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 14px 12px 20px; }
+  header { display: flex; align-items: center; justify-content: space-between; }
+  .brand { font-size: 12px; letter-spacing: .15em; color: var(--sub); }
+  .theme { font: inherit; font-size: 12px; background: none; border: 1px solid var(--line); color: var(--sub); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
+  .hero { margin: 10px 0 16px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; }
+  .hero .big { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 22px; font-weight: 700; line-height: 1.3; }
+  .hero .big b { font-size: 44px; font-variant-numeric: tabular-nums; margin-right: 4px; vertical-align: -4px; }
+  .hero .sub { color: var(--sub); font-size: 13px; margin-top: 4px; }
+  .hero .sub span[data-since] { color: var(--fg); font-weight: 700; }
+  h2 { font-family: "Hiragino Mincho ProN", "Yu Mincho", serif; font-size: 15px; margin: 18px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--fg); display: flex; justify-content: space-between; }
+  h2.thin { border-bottom-width: 1px; color: var(--sub); }
+  h2 small { font-family: "Hiragino Sans", sans-serif; font-weight: 400; color: var(--sub); font-size: 12px; }
+  .item { display: grid; grid-template-columns: 92px 1fr; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; margin-bottom: 10px; overflow: hidden; position: relative; }
+  .num { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 10px 4px; background: var(--cool); color: var(--cool-fg); font-variant-numeric: tabular-nums; }
+  .num[data-lv="warm"] { background: var(--warm); color: var(--warm-fg); }
+  .num[data-lv="hot"] { background: var(--hot); color: var(--hot-fg); }
+  .num .v { font-size: 40px; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+  .num .u { font-size: 12px; margin-top: 4px; }
+  .num .cap { font-size: 10px; opacity: .8; margin-top: 2px; }
+  .body { padding: 10px 12px 12px; min-width: 0; }
+  .state { display: inline-block; font-size: 12px; font-weight: 700; color: var(--c); border: 1.5px solid var(--c); border-radius: 3px; padding: 0 6px; }
+  .unknown .state { border-style: dashed; }
+  .decide { --c: var(--decide); } .permission { --c: var(--permission); } .need { --c: var(--need); } .unknown { --c: var(--unknown); }
+  .noneed { --c: var(--noneed); } .working { --c: var(--working); } .background { --c: var(--background); }
+  .folder { font-size: 18px; font-weight: 700; margin-top: 4px; word-break: break-all; padding-right: 70px; }
+  .meta { font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .meta .dup { color: var(--fg); font-weight: 700; }
+  .say { margin-top: 8px; font-size: 17px; font-weight: 700; line-height: 1.4; padding-left: 10px; border-left: 3px solid var(--c); }
+  .say.missing { font-size: 13px; font-weight: 400; color: var(--sub); border-left-style: dashed; border-left-color: var(--unknown); }
+  .qs { margin: 8px 0 0; padding: 0; list-style: none; counter-reset: q; }
+  .qs li { counter-increment: q; position: relative; padding: 4px 0 4px 30px; font-size: 15px; font-weight: 600; border-top: 1px dotted var(--line); }
+  .qs li::before { content: counter(q); position: absolute; left: 0; top: 4px; width: 22px; height: 22px; border-radius: 50%; background: var(--decide); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .report { margin-top: 8px; padding: 8px 10px; background: var(--bg); border-radius: 4px; font-size: 13px; }
+  .report .intent { color: var(--sub); }
+  .report .intent b { color: var(--fg); font-weight: 600; }
+  .report a { color: var(--fg); font-weight: 600; }
+  .resolve { display: block; width: 100%; margin-top: 10px; font: inherit; font-size: 15px; font-weight: 700; padding: 9px; border-radius: 4px; border: none; background: var(--fg); color: var(--panel); cursor: pointer; }
+  .resolve:hover { opacity: .88; }
+  .kill { position: absolute; top: 8px; right: 8px; font: inherit; font-size: 11px; color: var(--hot); background: var(--panel); border: 1px solid var(--hot); border-radius: 3px; padding: 1px 7px; cursor: pointer; }
+  .kill:hover { background: var(--hot); color: var(--hot-fg); }
+  .quiet { grid-template-columns: 72px 1fr; background: transparent; }
+  .quiet .num .cap { white-space: nowrap; font-size: 9px; }
+  .quiet .num { background: transparent; color: var(--sub); border-right: 1px solid var(--line); }
+  .quiet .num .v { font-size: 24px; }
+  .quiet .folder { font-size: 15px; }
+  .quiet .say { font-size: 14px; font-weight: 400; }
+  .quiet .resolve { background: transparent; color: var(--fg); border: 1.5px solid var(--fg); padding: 6px; font-size: 13px; }
+  .line { display: grid; grid-template-columns: 92px 1fr auto; align-items: baseline; gap: 0 10px; padding: 8px 4px; border-bottom: 1px solid var(--line); }
+  .line .st { font-size: 12px; font-weight: 700; color: var(--c); }
+  .line .f { font-weight: 700; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .line .a { font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; }
+  .line .meta, .line .r { grid-column: 2 / 4; }
+  .line .r a { color: var(--fg); font-size: 13px; }
+  @media (min-width: 1100px) {
+    .wrap { max-width: 1400px; }
+    .cols { display: grid; grid-template-columns: 3fr 2fr; gap: 24px; align-items: start; }
+  }
+  .empty { color: var(--sub); padding: 12px 4px; }
+  footer { margin-top: 18px; color: var(--sub); font-size: 12px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+  footer button { font: inherit; background: none; border: none; color: var(--sub); text-decoration: underline; cursor: pointer; padding: 0; }
+  .toast { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); background: var(--fg); color: var(--panel); padding: 8px 14px; border-radius: 4px; opacity: 0; transition: opacity .2s; pointer-events: none; font-size: 13px; }
+  .toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><span class="brand">REPORT-GATE HOME</span><button class="theme" id="theme"></button></header>
+  <div class="hero" id="hero"></div>
+  <div class="cols" id="main"></div>
+  <footer id="foot"></footer>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+// ---- ダミーのデータと共通の処理 ----
+// need: 停止の返事の最後の「Home: 要/不要 一言」。yes=要、no=不要、unknown=要否不明(形に合わない・無い)
+const NOW0 = Date.now();
+const ago = min => NOW0 - min * 60000;
+const DUMMY = () => [
+  { sid: "7c1e9a40", folder: "report-gate", cwd: "~/dotfiles/claude/report-gate", state: "decide", need: "yes", note: "終了ボタンの確認手順を決めてほしい",
+    intent: "Home から止まったセッションを安全に終わらせたい", title: "Home の終了ボタンを押したときの確認手順",
+    questions: ["確認のダイアログに開始時刻を出すか", "終了を押せる停止を限るか", "kill の記録をいつまで残すか"], last: ago(42), started: ago(190) },
+  { sid: "d4f02b11", folder: "zattani", cwd: "~/zattani", state: "decide", need: "yes", note: "下書きの方向を選んでほしい",
+    intent: "11月の出来事を日記にまとめたい", title: "11月の日記の下書き", questions: ["冒頭を旅行の話にするか"], last: ago(3.2), started: ago(55) },
+  { sid: "91aa3c07", folder: "dotfiles", cwd: "~/dotfiles", state: "permission", need: null, note: null,
+    intent: "zsh の起動を速くしたい", title: null, questions: [], last: ago(6.5), started: ago(25) },
+  { sid: "5be771f2", folder: "api-server", cwd: "~/Work/api-server", state: "stopped", need: "yes", note: "レビューを待っている",
+    intent: "一覧 API の遅さを直したい", title: "一覧 API の N+1 を直して計測した", questions: [], last: ago(18), started: ago(140) },
+  { sid: "a81d6e03", folder: "web-front", cwd: "~/Work/web-front", state: "stopped", need: "unknown", note: null,
+    intent: null, title: null, questions: [], last: ago(11), started: ago(48) },
+  { sid: "c47e2b90", folder: "infra", cwd: "~/Work/infra", state: "stopped", need: "no", note: "テストの完了を報告",
+    intent: "Terraform の差分のテストを通したい", title: "plan の差分のテストを足した", questions: [], last: ago(26), started: ago(95) },
+  { sid: "0f9d3a5e", folder: "report-gate", cwd: "~/dotfiles/claude/report-gate", state: "stopped", need: "no", note: "頼まれた調べ物を終えた",
+    intent: null, title: null, questions: [], last: ago(8), started: ago(30) },
+  { sid: "b2a904cd", folder: "report-gate", cwd: "~/dotfiles/claude/report-gate", state: "working", need: null, note: null,
+    intent: "events.jsonl の読み込みを速くしたい", title: "events.jsonl の読み込みを速くした", questions: [], last: ago(0.7), started: ago(22) },
+  { sid: "3f6b1288", folder: "infra", cwd: "~/Work/infra", state: "working", need: null, note: null, intent: null, title: null, questions: [], last: ago(1.4), started: ago(9) },
+  { sid: "e0c3d85a", folder: "api-server", cwd: "~/Work/api-server", state: "background", need: null, note: null, intent: null, title: null, questions: [], last: ago(4.1), started: ago(75) },
+];
+let sessions = DUMMY();
+const SKIPPED = 2;
+// 行の種類。上の 4 つが人を待つ段、noneed が不要の停止の段、残りが作業中の段
+const kind = s => s.state === "stopped" ? ({ yes: "need", no: "noneed", unknown: "unknown" })[s.need] : s.state;
+const ORDER = { decide: 0, permission: 1, need: 2, unknown: 3, noneed: 4, working: 5, background: 6 };
+const LABEL = { decide: "決めてほしいことあり", permission: "許可待ち", need: "止まっている・対応が要", unknown: "止まっている・要否不明", noneed: "止まっている・対応は不要", working: "作業中", background: "裏で作業中" };
+const tier = s => ORDER[kind(s)] <= 3 ? "wait" : ORDER[kind(s)] === 4 ? "done" : "busy";
+const isWaiting = s => tier(s) === "wait";
+const canClose = s => s.state === "decide" || s.state === "stopped";
+const isDup = s => sessions.filter(x => x.folder === s.folder).length > 1;
+const sorted = () => sessions.slice().sort((a, b) => ORDER[kind(a)] - ORDER[kind(b)] || (tier(a) === "busy" ? b.last - a.last : a.last - b.last));
+const MISSING = "要否不明: 返事の最後に「Home: 要/不要 …」の一言がない、または形に合わない";
+function elapsed(t) {
+  const s = Math.max(0, Math.floor((Date.now() - t) / 1000));
+  if (s < 60) return s + "秒";
+  if (s < 3600) return Math.floor(s / 60) + "分";
+  return Math.floor(s / 3600) + "時間" + Math.floor(s % 3600 / 60) + "分";
+}
+const level = t => { const m = (Date.now() - t) / 60000; return m >= 20 ? "hot" : m >= 5 ? "warm" : "cool"; };
+const hhmm = t => { const d = new Date(t); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (k === "class") el.className = v; else if (k.startsWith("on")) el.addEventListener(k.slice(2), v); else if (k === "data") Object.assign(el.dataset, v); else el.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null && k !== false) el.append(k);
+  return el;
+}
+function toast(msg) { const t = document.getElementById("toast"); t.textContent = msg; t.classList.add("on"); clearTimeout(toast.id); toast.id = setTimeout(() => t.classList.remove("on"), 2200); }
+function resolve(s) { sessions = sessions.filter(x => x !== s); toast(s.folder + " を解決にした(モック)"); render(); }
+function kill(s) {
+  if (!confirm(s.folder + "(開始 " + hhmm(s.started) + ")の claude を終了する。よいか。")) return;
+  sessions = sessions.filter(x => x !== s); toast(s.folder + " に終了を送った(モック)"); render();
+}
+const THEMES = ["auto", "light", "dark"], TLABEL = { auto: "画面: 自動", light: "画面: 明るい", dark: "画面: 暗い" };
+let theme = new URLSearchParams(location.search).get("theme") || "auto";
+function applyTheme() {
+  if (theme === "auto") delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = theme;
+  document.getElementById("theme").textContent = TLABEL[theme];
+}
+document.getElementById("theme").addEventListener("click", () => { theme = THEMES[(THEMES.indexOf(theme) + 1) % 3]; applyTheme(); });
+window.addEventListener("message", e => { if (e.data && THEMES.includes(e.data.theme)) { theme = e.data.theme; applyTheme(); } });
+
+// ---- パターンC の描画 ----
+// 一言と決めてほしいことの問いを大きな字で出す。やろうとしていたことは、報告の箱の中で題の上に出す
+function split(t) {
+  const m = Math.max(0, Math.floor((Date.now() - t) / 60000));
+  if (m < 1) return [String(Math.floor((Date.now() - t) / 1000)), "秒"];
+  if (m < 60) return [String(m), "分"];
+  return [Math.floor(m / 60) + ":" + String(m % 60).padStart(2, "0"), "時間"];
+}
+function tick() {
+  document.querySelectorAll("[data-since]").forEach(el => { el.textContent = elapsed(+el.dataset.since); });
+  document.querySelectorAll(".num").forEach(el => {
+    const t = +el.dataset.from, [v, u] = split(t);
+    if (!el.closest(".quiet")) el.dataset.lv = level(t);
+    el.querySelector(".v").textContent = v;
+    el.querySelector(".u").textContent = u;
+  });
+  const n = sessions.filter(isWaiting).length;
+  document.title = (n ? "(" + n + ") " : "") + "Home";
+}
+function meta(s) {
+  return h("div", { class: "meta" },
+    h("span", { class: isDup(s) ? "dup" : "" }, hhmm(s.started) + " に開始"),
+    " ・ #" + s.sid.slice(0, 4));
+}
+function say(s) {
+  if (s.state === "permission") return h("div", { class: "say" }, "ターミナルで許可を出してほしい");
+  if (s.need === "unknown" || !s.note) return h("div", { class: "say missing" }, MISSING);
+  return h("div", { class: "say" }, s.note);
+}
+function item(s) {
+  const quiet = tier(s) === "done";
+  const showReport = s.title || (!quiet && s.intent);
+  return h("div", { class: "item " + kind(s) + (quiet ? " quiet" : "") },
+    h("div", { class: "num", data: { from: s.last } }, h("span", { class: "v" }), h("span", { class: "u" }), h("span", { class: "cap" }, quiet ? "止まってから" : "待たせている")),
+    h("div", { class: "body" },
+      h("span", { class: "state" }, LABEL[kind(s)]),
+      h("div", { class: "folder", title: s.cwd }, s.folder),
+      meta(s),
+      say(s),
+      s.questions.length ? h("ol", { class: "qs", title: "決めてほしいこと " + s.questions.length + " 件" }, s.questions.map(q => h("li", {}, q))) : null,
+      showReport ? h("div", { class: "report" },
+        !quiet && s.intent ? h("div", { class: "intent" }, "やろうとしていたこと: ", h("b", {}, s.intent)) : null,
+        s.title ? h("div", {}, "報告: ", h("a", { href: "#report-" + s.sid, title: "報告のページを開く" }, s.title)) : null) : null,
+      canClose(s) ? h("button", { class: "resolve", onclick: () => resolve(s) }, quiet ? "解決" : "見た・解決") : null),
+    canClose(s) ? h("button", { class: "kill", onclick: () => kill(s) }, "終了…") : null);
+}
+function line(s) {
+  return h("div", { class: "line " + kind(s) },
+    h("span", { class: "st" }, LABEL[kind(s)]),
+    h("span", { class: "f", title: s.cwd }, s.folder),
+    h("span", { class: "a" }, h("span", { data: { since: s.last } }), "前に更新"),
+    meta(s),
+    s.title ? h("div", { class: "r" }, "前回: ", h("a", { href: "#report-" + s.sid }, s.title)) : null);
+}
+function render() {
+  const list = sorted();
+  const by = t => list.filter(s => tier(s) === t);
+  const wait = by("wait"), done = by("done"), busy = by("busy");
+  const oldest = wait.length ? Math.min(...wait.map(s => s.last)) : null;
+  const decs = wait.reduce((n, s) => n + s.questions.length, 0);
+  document.getElementById("hero").replaceChildren(
+    wait.length
+      ? h("div", { class: "big" }, h("b", {}, String(wait.length)), "件があなたを待っている")
+      : h("div", { class: "big" }, "待っているセッションはない"),
+    h("div", { class: "sub" },
+      wait.length ? ["いちばん長い待ち ", h("span", { data: { since: oldest } }), " ・ 決めてほしいこと 合計 " + decs + " 件 ・ "] : null,
+      "対応は不要の停止 " + done.length + " 件"));
+  document.getElementById("main").replaceChildren(
+    h("section", {},
+      h("h2", {}, "人を待っている", h("small", {}, "待たせている順")),
+      wait.length ? wait.map(item) : h("div", { class: "empty" }, "なし"),
+      h("h2", { class: "thin" }, "止まっている・対応は不要", h("small", {}, done.length + " 件")),
+      done.length ? done.map(item) : h("div", { class: "empty" }, "なし")),
+    h("section", {},
+      h("h2", {}, "作業中", h("small", {}, busy.length + " 件")),
+      busy.length ? busy.map(line) : h("div", { class: "empty" }, "なし")));
+  document.getElementById("foot").replaceChildren(
+    h("span", {}, "読めなかった行: " + SKIPPED + " 件"),
+    h("span", {}, "5秒ごとに取り直す"),
+    h("button", { onclick: () => { sessions = DUMMY(); render(); } }, "ダミーを戻す"));
+  tick();
+}
+applyTheme();
+render();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

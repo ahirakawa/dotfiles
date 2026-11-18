@@ -1,0 +1,70 @@
+<!-- アシスタント付きの Home(home.html)を枠に入れ、ボタンで停止や作業中への変化を起こして、話しかけ方と動きを試すページ -->
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home のアシスタントを試す</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.5 -apple-system, "Hiragino Sans", sans-serif; background: #e9eaee; color: #222; display: flex; min-height: 100vh; }
+  @media (prefers-color-scheme: dark) { body { background: #0b0c0f; color: #ddd; } }
+  aside { width: 260px; flex: none; padding: 14px; border-right: 1px solid #8884; }
+  h1 { font-size: 14px; margin: 0 0 10px; }
+  h2 { font-size: 12px; color: #888; margin: 14px 0 4px; font-weight: 600; }
+  .grp { display: flex; flex-wrap: wrap; gap: 4px; }
+  button { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid #8886; background: transparent; color: inherit; cursor: pointer; text-align: left; }
+  button[aria-pressed="true"] { background: #2f6fdb; border-color: #2f6fdb; color: #fff; }
+  .talk button { border-color: #d9822b; }
+  .note { font-size: 11px; color: #888; margin-top: 4px; }
+  main { flex: 1; padding: 14px; overflow: auto; }
+  iframe { display: block; width: var(--w); height: calc(100vh - 28px); border: 1px solid #8886; border-radius: 6px; background: #fff; }
+</style>
+</head>
+<body>
+<aside>
+  <h1>アシスタントを試す</h1>
+  <h2>話しかける出来事</h2>
+  <div class="grp talk">
+    <button data-ev="need">対応が要の停止を出す</button>
+    <button data-ev="unknown">要否不明の停止を出す</button>
+    <button data-ev="decide">決めてほしいことを出す</button>
+  </div>
+  <h2>話しかけない出来事</h2>
+  <div class="grp">
+    <button data-ev="working">止まっている行を作業中に変える</button>
+    <button data-ev="background">作業中の行を裏で作業中に変える</button>
+    <button data-ev="permission">許可待ちを出す</button>
+    <button data-ev="noneed">対応が不要の停止を出す</button>
+  </div>
+  <h2>表</h2>
+  <div class="grp"><button data-ev="clear">全部片付ける</button><button data-ev="reset">最初のダミーに戻す</button></div>
+  <h2>キャラクター</h2>
+  <div class="grp" id="char"><button data-v="animal">動物</button><button data-v="robot">ロボット</button></div>
+  <h2>幅</h2>
+  <div class="grp" id="width"><button data-v="360">360</button><button data-v="420">420</button><button data-v="480">480</button><button data-v="1200">1200</button></div>
+  <h2>画面</h2>
+  <div class="grp" id="theme"><button data-v="auto">自動</button><button data-v="light">明るい</button><button data-v="dark">暗い</button></div>
+  <p class="note">吹き出しを押すとその行へ移って光る。キャラクターはドラッグで動かせ、ダブルクリックで上の帯に戻る。幅を変えると枠を作り直すので、表は最初に戻る。</p>
+</aside>
+<main><iframe id="fr" title="アシスタント付きの Home"></iframe></main>
+<script>
+"use strict";
+const q = new URLSearchParams(location.search);
+const st = { char: q.get("char") || "animal", width: q.get("width") || "420", theme: q.get("theme") || "auto" };
+const fr = document.getElementById("fr");
+const send = m => fr.contentWindow.postMessage(m, "*");
+function press() { for (const id of ["char", "width", "theme"]) document.querySelectorAll("#" + id + " button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === st[id]))); }
+function build() {
+  fr.style.setProperty("--w", st.width + "px");
+  fr.src = "home.html?char=" + st.char + "&theme=" + st.theme + (q.get("event") ? "&event=" + q.get("event") : "");
+  press();
+}
+document.querySelectorAll("[data-ev]").forEach(b => b.addEventListener("click", () => send({ event: b.dataset.ev })));
+document.getElementById("char").addEventListener("click", e => { if (e.target.dataset.v) { st.char = e.target.dataset.v; send({ char: st.char }); press(); } });
+document.getElementById("theme").addEventListener("click", e => { if (e.target.dataset.v) { st.theme = e.target.dataset.v; send({ theme: st.theme }); press(); } });
+document.getElementById("width").addEventListener("click", e => { if (e.target.dataset.v) { st.width = e.target.dataset.v; build(); } });
+build();
+</script>
+</body>
+</html>

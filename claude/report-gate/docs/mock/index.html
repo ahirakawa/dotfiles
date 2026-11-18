@@ -1,0 +1,83 @@
+<!-- 3パターンのモックを並べて見比べ、1つずつにも切り替えられる一覧のページ -->
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Home のモック 3 パターン</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.5 -apple-system, "Hiragino Sans", sans-serif; background: #e9eaee; color: #222; }
+  @media (prefers-color-scheme: dark) { body { background: #0b0c0f; color: #ddd; } }
+  .bar { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; padding: 10px 14px; background: inherit; border-bottom: 1px solid #8884; }
+  .bar h1 { font-size: 14px; margin: 0; }
+  .grp { display: flex; gap: 4px; align-items: center; }
+  .grp span { color: #888; margin-right: 2px; }
+  .grp button { font: inherit; padding: 3px 10px; border-radius: 6px; border: 1px solid #8886; background: transparent; color: inherit; cursor: pointer; }
+  .grp button[aria-pressed="true"] { background: #2f6fdb; border-color: #2f6fdb; color: #fff; }
+  .stage { display: flex; gap: 18px; padding: 14px; overflow-x: auto; align-items: flex-start; }
+  figure { margin: 0; flex: none; }
+  figcaption { font-size: 12px; margin-bottom: 6px; max-width: var(--w); }
+  figcaption b { font-size: 13px; }
+  figcaption a { color: inherit; margin-left: 6px; }
+  iframe { display: block; width: var(--w); height: calc(100vh - 120px); min-height: 600px; border: 1px solid #8886; border-radius: 6px; background: #fff; }
+</style>
+</head>
+<body>
+<div class="bar">
+  <h1>Home のモック</h1>
+  <div class="grp" id="view"><span>表示</span>
+    <button data-v="all">3つを並べる</button><button data-v="a">A</button><button data-v="b">B</button><button data-v="c">C</button>
+  </div>
+  <div class="grp" id="width"><span>幅</span>
+    <button data-v="360">360</button><button data-v="420">420</button><button data-v="480">480</button><button data-v="1200">1200</button>
+  </div>
+  <div class="grp" id="theme"><span>画面</span>
+    <button data-v="auto">自動</button><button data-v="light">明るい</button><button data-v="dark">暗い</button>
+  </div>
+</div>
+<div class="stage" id="stage"></div>
+<script>
+"use strict";
+const PATTERNS = {
+  a: { file: "a.html", name: "A カード", aim: "色帯つきのカードを積み、待ち時間を各カードの右上に大きく出す" },
+  b: { file: "b.html", name: "B ターミナル", aim: "等幅で1セッションを2〜4行に詰め、待ち時間を伸びる棒で見せる" },
+  c: { file: "c.html", name: "C 大きな数字", aim: "待ち時間の数字を行の左端に大きく置き、離れた席からも読めるようにする" },
+};
+const st = { view: "all", width: "420", theme: "auto" };
+function press(id) { document.querySelectorAll("#" + id + " button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === st[id]))); }
+function build() {
+  const stage = document.getElementById("stage");
+  stage.replaceChildren();
+  const keys = st.view === "all" ? ["a", "b", "c"] : [st.view];
+  for (const k of keys) {
+    const p = PATTERNS[k];
+    const fig = document.createElement("figure");
+    fig.style.setProperty("--w", st.width + "px");
+    const cap = document.createElement("figcaption");
+    cap.innerHTML = "<b></b> <span></span><a target=\"_blank\">単独で開く</a>";
+    cap.querySelector("b").textContent = p.name;
+    cap.querySelector("span").textContent = p.aim;
+    cap.querySelector("a").href = p.file + "?theme=" + st.theme;
+    const fr = document.createElement("iframe");
+    fr.src = p.file + "?theme=" + st.theme;
+    fr.title = p.name;
+    fig.append(cap, fr);
+    stage.append(fig);
+  }
+  ["view", "width", "theme"].forEach(press);
+}
+for (const id of ["view", "width"]) {
+  document.getElementById(id).addEventListener("click", e => { if (e.target.dataset.v) { st[id] = e.target.dataset.v; build(); } });
+}
+document.getElementById("theme").addEventListener("click", e => {
+  if (!e.target.dataset.v) return;
+  st.theme = e.target.dataset.v;
+  document.querySelectorAll("iframe").forEach(f => f.contentWindow.postMessage({ theme: st.theme }, "*"));
+  document.querySelectorAll("figcaption a").forEach((a, i) => { a.href = a.href.replace(/theme=\w+/, "theme=" + st.theme); });
+  press("theme");
+});
+build();
+</script>
+</body>
+</html>
